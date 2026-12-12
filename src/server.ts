@@ -3,7 +3,7 @@
 import express, { NextFunction, Request, Response } from "express";
 import path from "node:path";
 import crypto from "node:crypto";
-import { AsyncDb, openDb, Row } from "./db.js";
+import { AsyncDb, DEFAULT_SETTINGS, openDb, Row } from "./db.js";
 
 const PORT = Number(process.env.PORT || 3000);
 const SESSION_SECRET = process.env.SESSION_SECRET || "site-eduardo-segredo-local";
@@ -142,7 +142,7 @@ function publicCard(row: Row) {
 
 function publicProfile(row: Row | undefined) {
   if (!row) {
-    return { name: "", bio: "", city: "", instagram: "", whatsapp: "", photo_url: "" };
+    return { name: "", bio: "", city: "", instagram: "", whatsapp: "", photo_url: "", hours: "" };
   }
   return {
     name: (row.name as string | null) ?? "",
@@ -151,6 +151,69 @@ function publicProfile(row: Row | undefined) {
     instagram: (row.instagram as string | null) ?? "",
     whatsapp: (row.whatsapp as string | null) ?? "",
     photo_url: (row.photo_url as string | null) ?? "",
+    hours: (row.hours as string | null) ?? "",
+  };
+}
+
+function publicStep(row: Row) {
+  return {
+    id: Number(row.id),
+    title: String(row.title),
+    text: (row.text as string | null) ?? "",
+    position: Number(row.position),
+    visible: Number(row.visible) === 1,
+  };
+}
+
+function publicFaq(row: Row) {
+  return {
+    id: Number(row.id),
+    question: String(row.question),
+    answer: (row.answer as string | null) ?? "",
+    position: Number(row.position),
+    visible: Number(row.visible) === 1,
+  };
+}
+
+function publicTestimonial(row: Row) {
+  return {
+    id: Number(row.id),
+    name: (row.name as string | null) ?? "",
+    text: String(row.text),
+    position: Number(row.position),
+    visible: Number(row.visible) === 1,
+  };
+}
+
+// ---------- settings ----------
+
+const SETTING_KEYS = ["show_how_it_works", "show_faq", "show_testimonials", "sound_default", "quote_template"] as const;
+type SettingKey = (typeof SETTING_KEYS)[number];
+const TOGGLE_KEYS: SettingKey[] = ["show_how_it_works", "show_faq", "show_testimonials", "sound_default"];
+
+function parseToggle(value: unknown, field: string): boolean {
+  if (typeof value === "boolean") return value;
+  if (value === "1" || value === "true") return true;
+  if (value === "0" || value === "false") return false;
+  throw new ApiError(400, `Campo "${field}" inválido: use verdadeiro ou falso.`);
+}
+
+async function readSettings(): Promise<{
+  show_how_it_works: boolean;
+  show_faq: boolean;
+  show_testimonials: boolean;
+  sound_default: boolean;
+  quote_template: string;
+}> {
+  const rows = await db.all<{ key: string; value: string }>("SELECT key, value FROM settings");
+  const map: Record<string, string> = { ...DEFAULT_SETTINGS };
+  for (const r of rows) map[String(r.key)] = String(r.value);
+  return {
+    show_how_it_works: map.show_how_it_works !== "0" && map.show_how_it_works !== "false",
+    show_faq: map.show_faq !== "0" && map.show_faq !== "false",
+    show_testimonials: map.show_testimonials !== "0" && map.show_testimonials !== "false",
+    sound_default: map.sound_default !== "0" && map.sound_default !== "false",
+    quote_template: map.quote_template,
   };
 }
 
@@ -238,7 +301,23 @@ app.get("/api/site", async (_req, res) => {
   const rows = await db.all(
     "SELECT * FROM cards WHERE visible = 1 ORDER BY position ASC, id ASC",
   );
-  res.json({ profile: publicProfile(profile), cards: rows.map(publicCard) });
+  const steps = await db.all(
+    "SELECT * FROM steps WHERE visible = 1 ORDER BY position ASC, id ASC",
+  );
+  const faqs = await db.all(
+    "SELECT * FROM faqs WHERE visible = 1 ORDER BY position ASC, id ASC",
+  );
+  const testimonials = await db.all(
+    "SELECT * FROM testimonials WHERE visible = 1 ORDER BY position ASC, id ASC",
+  );
+  res.json({
+    profile: publicProfile(profile),
+    cards: rows.map(publicCard),
+    steps: steps.map(publicStep),
+    faqs: faqs.map(publicFaq),
+    testimonials: testimonials.map(publicTestimonial),
+    settings: await readSettings(),
+  });
 });
 
 // ---------- API de administração ----------
@@ -299,7 +378,17 @@ app.post("/api/admin/logout", async (req, res) => {
 app.get("/api/admin/content", requireAuth, async (_req, res) => {
   const profile = await db.get("SELECT * FROM profile WHERE id = 1");
   const rows = await db.all("SELECT * FROM cards ORDER BY position ASC, id ASC");
-  res.json({ profile: publicProfile(profile), cards: rows.map(publicCard) });
+  const steps = await db.all("SELECT * FROM steps ORDER BY position ASC, id ASC");
+  const faqs = await db.all("SELECT * FROM faqs ORDER BY position ASC, id ASC");
+  const testimonials = await db.all("SELECT * FROM testimonials ORDER BY position ASC, id ASC");
+  res.json({
+    profile: publicProfile(profile),
+    cards: rows.map(publicCard),
+    steps: steps.map(publicStep),
+    faqs: faqs.map(publicFaq),
+    testimonials: testimonials.map(publicTestimonial),
+    settings: await readSettings(),
+  });
 });
 
 app.put("/api/admin/profile", requireAuth, async (req, res) => {
@@ -313,20 +402,51 @@ app.put("/api/admin/profile", requireAuth, async (req, res) => {
     instagram: body.instagram === undefined ? cur.instagram : cleanString(body.instagram, 500, "instagram"),
     whatsapp: body.whatsapp === undefined ? cur.whatsapp : cleanString(body.whatsapp, 500, "whatsapp"),
     photo_url: body.photo_url === undefined ? cur.photo_url : cleanString(body.photo_url, 500, "foto"),
+    hours: body.hours === undefined ? cur.hours : cleanString(body.hours, 500, "horário"),
   };
   const ts = nowIso();
   if (current) {
     await db.run(
-      "UPDATE profile SET name = ?, bio = ?, city = ?, instagram = ?, whatsapp = ?, photo_url = ?, updated_at = ? WHERE id = 1",
-      [next.name, next.bio, next.city, next.instagram, next.whatsapp, next.photo_url, ts],
+      "UPDATE profile SET name = ?, bio = ?, city = ?, instagram = ?, whatsapp = ?, photo_url = ?, hours = ?, updated_at = ? WHERE id = 1",
+      [next.name, next.bio, next.city, next.instagram, next.whatsapp, next.photo_url, next.hours, ts],
     );
   } else {
     await db.run(
-      "INSERT INTO profile (id, name, bio, city, instagram, whatsapp, photo_url, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?)",
-      [next.name, next.bio, next.city, next.instagram, next.whatsapp, next.photo_url, ts],
+      "INSERT INTO profile (id, name, bio, city, instagram, whatsapp, photo_url, hours, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [next.name, next.bio, next.city, next.instagram, next.whatsapp, next.photo_url, next.hours, ts],
     );
   }
   res.json({ ok: true, profile: next });
+});
+
+app.put("/api/admin/settings", requireAuth, async (req, res) => {
+  const body = req.body ?? {};
+  for (const key of Object.keys(body)) {
+    if (!(SETTING_KEYS as readonly string[]).includes(key)) {
+      throw new ApiError(400, `Configuração "${key}" desconhecida.`);
+    }
+  }
+  for (const key of TOGGLE_KEYS) {
+    if (body[key] !== undefined) {
+      const value = parseToggle(body[key], key) ? "1" : "0";
+      const existing = await db.get("SELECT key FROM settings WHERE key = ?", [key]);
+      if (existing) {
+        await db.run("UPDATE settings SET value = ? WHERE key = ?", [value, key]);
+      } else {
+        await db.run("INSERT INTO settings (key, value) VALUES (?, ?)", [key, value]);
+      }
+    }
+  }
+  if (body.quote_template !== undefined) {
+    const value = cleanString(body.quote_template, 500, "modelo da mensagem");
+    const existing = await db.get("SELECT key FROM settings WHERE key = ?", ["quote_template"]);
+    if (existing) {
+      await db.run("UPDATE settings SET value = ? WHERE key = ?", [value, "quote_template"]);
+    } else {
+      await db.run("INSERT INTO settings (key, value) VALUES (?, ?)", ["quote_template", value]);
+    }
+  }
+  res.json({ ok: true, settings: await readSettings() });
 });
 
 app.post("/api/admin/cards", requireAuth, async (req, res) => {
@@ -395,6 +515,136 @@ app.post("/api/admin/cards/reorder", requireAuth, async (req, res) => {
     }
   });
   res.json({ ok: true });
+});
+
+// ---------- CRUD de passos, FAQs e depoimentos (mesmo padrão dos cards) ----------
+
+interface ItemField {
+  name: string;
+  max: number;
+  label: string;
+  required?: boolean;
+}
+
+interface ItemConfig {
+  base: string;
+  table: string;
+  singular: string;
+  responseKey: string;
+  fields: ItemField[];
+  toPublic: (row: Row) => Record<string, unknown>;
+}
+
+function registerItemCrud(cfg: ItemConfig): void {
+  const { base, table, singular, responseKey, fields, toPublic } = cfg;
+
+  app.post(base, requireAuth, async (req, res) => {
+    const body = req.body ?? {};
+    const values: Record<string, string> = {};
+    for (const f of fields) {
+      values[f.name] = cleanString(body[f.name], f.max, f.label);
+      if (f.required && !values[f.name]) {
+        throw new ApiError(400, `O campo "${f.label}" é obrigatório.`);
+      }
+    }
+    const visible = body.visible === undefined ? 1 : body.visible ? 1 : 0;
+    const max = await db.get<{ m: number | null }>(`SELECT MAX(position) AS m FROM ${table}`);
+    const position = (max?.m ?? -1) + 1;
+    const ts = nowIso();
+    const cols = fields.map((f) => f.name).join(", ");
+    const placeholders = fields.map(() => "?").join(", ");
+    const info = await db.run(
+      `INSERT INTO ${table} (${cols}, position, visible, created_at, updated_at) VALUES (${placeholders}, ?, ?, ?, ?)`,
+      [...fields.map((f) => values[f.name]), position, visible, ts, ts],
+    );
+    const row = await db.get(`SELECT * FROM ${table} WHERE id = ?`, [info.lastInsertRowid]);
+    res.status(201).json({ ok: true, [responseKey]: row ? toPublic(row) : null });
+  });
+
+  app.put(`${base}/:id`, requireAuth, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) throw new ApiError(400, `Id de ${singular} inválido.`);
+    const current = await db.get(`SELECT * FROM ${table} WHERE id = ?`, [id]);
+    if (!current) throw new ApiError(404, `${singular[0].toUpperCase() + singular.slice(1)} não encontrado.`);
+    const body = req.body ?? {};
+    const values: Record<string, string> = {};
+    for (const f of fields) {
+      values[f.name] =
+        body[f.name] === undefined
+          ? ((current[f.name] as string | null) ?? "")
+          : cleanString(body[f.name], f.max, f.label);
+      if (f.required && !values[f.name]) {
+        throw new ApiError(400, `O campo "${f.label}" é obrigatório.`);
+      }
+    }
+    const visible = body.visible === undefined ? Number(current.visible) : body.visible ? 1 : 0;
+    const position = body.position === undefined ? Number(current.position) : Number(body.position);
+    if (!Number.isInteger(position)) throw new ApiError(400, "Posição inválida.");
+    const sets = fields.map((f) => `${f.name} = ?`).join(", ");
+    await db.run(
+      `UPDATE ${table} SET ${sets}, position = ?, visible = ?, updated_at = ? WHERE id = ?`,
+      [...fields.map((f) => values[f.name]), position, visible, nowIso(), id],
+    );
+    const row = await db.get(`SELECT * FROM ${table} WHERE id = ?`, [id]);
+    res.json({ ok: true, [responseKey]: row ? toPublic(row) : null });
+  });
+
+  app.delete(`${base}/:id`, requireAuth, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) throw new ApiError(400, `Id de ${singular} inválido.`);
+    const info = await db.run(`DELETE FROM ${table} WHERE id = ?`, [id]);
+    if (info.changes === 0) throw new ApiError(404, `${singular[0].toUpperCase() + singular.slice(1)} não encontrado.`);
+    res.json({ ok: true });
+  });
+
+  app.post(`${base}/reorder`, requireAuth, async (req, res) => {
+    const ids = req.body?.ids;
+    if (!Array.isArray(ids) || ids.length === 0 || !ids.every((v) => Number.isInteger(v))) {
+      throw new ApiError(400, `Informe a lista de ids na nova ordem.`);
+    }
+    await db.transaction(async (tx) => {
+      for (let i = 0; i < ids.length; i++) {
+        await tx.run(`UPDATE ${table} SET position = ?, updated_at = ? WHERE id = ?`, [i, nowIso(), ids[i]]);
+      }
+    });
+    res.json({ ok: true });
+  });
+}
+
+registerItemCrud({
+  base: "/api/admin/steps",
+  table: "steps",
+  singular: "passo",
+  responseKey: "step",
+  fields: [
+    { name: "title", max: 200, label: "título", required: true },
+    { name: "text", max: 1000, label: "texto" },
+  ],
+  toPublic: publicStep,
+});
+
+registerItemCrud({
+  base: "/api/admin/faqs",
+  table: "faqs",
+  singular: "pergunta",
+  responseKey: "faq",
+  fields: [
+    { name: "question", max: 300, label: "pergunta", required: true },
+    { name: "answer", max: 2000, label: "resposta" },
+  ],
+  toPublic: publicFaq,
+});
+
+registerItemCrud({
+  base: "/api/admin/testimonials",
+  table: "testimonials",
+  singular: "depoimento",
+  responseKey: "testimonial",
+  fields: [
+    { name: "name", max: 200, label: "nome" },
+    { name: "text", max: 1000, label: "texto", required: true },
+  ],
+  toPublic: publicTestimonial,
 });
 
 // ---------- frontend estático ----------

@@ -61,6 +61,9 @@
           <label class="field"><span>Cidade</span>
             <input type="text" id="profile-city" maxlength="500">
           </label>
+          <label class="field"><span>Horário / atendimento</span>
+            <input type="text" id="profile-hours" maxlength="500" placeholder="Ex.: Seg a sex, 9h às 18h">
+          </label>
           <label class="field"><span>Instagram</span>
             <input type="text" id="profile-instagram" maxlength="500" placeholder="@usuario ou https://instagram.com/usuario">
           </label>
@@ -72,6 +75,23 @@
           </label>
           <button type="submit">Salvar perfil</button>
           <p class="msg" id="profile-msg" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="admin-card">
+        <h2>Opções do site</h2>
+        <p class="hint">Escolha quais seções aparecem na página pública, o som padrão dos visitantes e a mensagem do botão “Pedir orçamento”.</p>
+        <form id="form-settings">
+          <label class="field"><span><input type="checkbox" id="settings-show-how" checked> Mostrar “Como funciona”</span></label>
+          <label class="field"><span><input type="checkbox" id="settings-show-faq" checked> Mostrar “Perguntas frequentes”</span></label>
+          <label class="field"><span><input type="checkbox" id="settings-show-testimonials" checked> Mostrar “Depoimentos”</span></label>
+          <label class="field"><span><input type="checkbox" id="settings-sound-default" checked> Som de navegação ligado por padrão para os visitantes</span></label>
+          <label class="field"><span>Modelo da mensagem de orçamento</span>
+            <textarea id="settings-quote-template" maxlength="500" placeholder="Olá, Eduardo! Quero um orçamento de {servico}."></textarea>
+            <span class="hint">{servico} é substituído pelo nome do serviço.</span>
+          </label>
+          <button type="submit">Salvar opções</button>
+          <p class="msg" id="settings-msg" role="alert"></p>
         </form>
       </section>
 
@@ -111,6 +131,75 @@
           <button type="submit" id="card-submit">Adicionar card</button>
           <button type="button" class="ghost" id="card-cancel" hidden>Cancelar edição</button>
           <p class="msg" id="card-msg" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="admin-card">
+        <h2>Como funciona</h2>
+        <ul class="admin-list" id="steps-list"></ul>
+        <p class="hint" id="steps-empty">Nenhum passo ainda.</p>
+      </section>
+
+      <section class="admin-card">
+        <h2 id="step-form-title">Adicionar passo</h2>
+        <form id="form-step">
+          <input type="hidden" id="step-id">
+          <label class="field"><span>Título</span>
+            <input type="text" id="step-title" maxlength="200" required>
+          </label>
+          <label class="field"><span>Texto</span>
+            <textarea id="step-text" maxlength="1000"></textarea>
+          </label>
+          <label class="field"><span><input type="checkbox" id="step-visible" checked> Visível no site</span></label>
+          <button type="submit" id="step-submit">Adicionar passo</button>
+          <button type="button" class="ghost" id="step-cancel" hidden>Cancelar edição</button>
+          <p class="msg" id="step-msg" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="admin-card">
+        <h2>Perguntas frequentes</h2>
+        <ul class="admin-list" id="faqs-list"></ul>
+        <p class="hint" id="faqs-empty">Nenhuma pergunta ainda.</p>
+      </section>
+
+      <section class="admin-card">
+        <h2 id="faq-form-title">Adicionar pergunta</h2>
+        <form id="form-faq">
+          <input type="hidden" id="faq-id">
+          <label class="field"><span>Pergunta</span>
+            <input type="text" id="faq-question" maxlength="300" required>
+          </label>
+          <label class="field"><span>Resposta</span>
+            <textarea id="faq-answer" maxlength="2000"></textarea>
+          </label>
+          <label class="field"><span><input type="checkbox" id="faq-visible" checked> Visível no site</span></label>
+          <button type="submit" id="faq-submit">Adicionar pergunta</button>
+          <button type="button" class="ghost" id="faq-cancel" hidden>Cancelar edição</button>
+          <p class="msg" id="faq-msg" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="admin-card">
+        <h2>Depoimentos</h2>
+        <ul class="admin-list" id="testimonials-list"></ul>
+        <p class="hint" id="testimonials-empty">Nenhum depoimento ainda.</p>
+      </section>
+
+      <section class="admin-card">
+        <h2 id="testimonial-form-title">Adicionar depoimento</h2>
+        <form id="form-testimonial">
+          <input type="hidden" id="testimonial-id">
+          <label class="field"><span>Nome (opcional)</span>
+            <input type="text" id="testimonial-name" maxlength="200">
+          </label>
+          <label class="field"><span>Depoimento</span>
+            <textarea id="testimonial-text" maxlength="1000" required></textarea>
+          </label>
+          <label class="field"><span><input type="checkbox" id="testimonial-visible" checked> Visível no site</span></label>
+          <button type="submit" id="testimonial-submit">Adicionar depoimento</button>
+          <button type="button" class="ghost" id="testimonial-cancel" hidden>Cancelar edição</button>
+          <p class="msg" id="testimonial-msg" role="alert"></p>
         </form>
       </section>
 

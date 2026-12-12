@@ -29,7 +29,7 @@ function pgPlaceholders(sql: string): string {
 // INSERTs que precisam do id gerado de volta (Postgres não devolve
 // lastInsertRowid; o RETURNING resolve).
 function returningId(sql: string): string | null {
-  if (/^\s*INSERT\s+INTO\s+cards\b/i.test(sql)) return `${sql} RETURNING id`;
+  if (/^\s*INSERT\s+INTO\s+(cards|faqs|testimonials|steps)\b/i.test(sql)) return `${sql} RETURNING id`;
   return null;
 }
 
@@ -177,6 +177,7 @@ CREATE TABLE IF NOT EXISTS profile (
   instagram TEXT,
   whatsapp TEXT,
   photo_url TEXT,
+  hours TEXT,
   updated_at TEXT
 );
 CREATE TABLE IF NOT EXISTS cards (
@@ -192,12 +193,117 @@ CREATE TABLE IF NOT EXISTS cards (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS faqs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  question TEXT NOT NULL,
+  answer TEXT,
+  position INTEGER NOT NULL DEFAULT 0,
+  visible INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS testimonials (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT,
+  text TEXT NOT NULL,
+  position INTEGER NOT NULL DEFAULT 0,
+  visible INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS steps (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  text TEXT,
+  position INTEGER NOT NULL DEFAULT 0,
+  visible INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 `;
 
 const SCHEMA_PG = SCHEMA.replace(
   /INTEGER PRIMARY KEY AUTOINCREMENT/g,
   "SERIAL PRIMARY KEY",
 );
+
+export const DEFAULT_SETTINGS: Record<string, string> = {
+  show_how_it_works: "1",
+  show_faq: "1",
+  show_testimonials: "1",
+  sound_default: "1",
+  quote_template: "Olá, Eduardo! Quero um orçamento de {servico}.",
+};
+
+const SEED_FAQS = [
+  {
+    question: "Quanto tempo leva o serviço?",
+    answer: "O prazo depende do aparelho e do serviço. Fale comigo no WhatsApp para combinar o prazo do seu caso.",
+  },
+  {
+    question: "O desbloqueio tem garantia?",
+    answer: "Sim, o serviço tem garantia. Os detalhes são combinados no atendimento.",
+  },
+  {
+    question: "Preciso levar o aparelho até você?",
+    answer: "A gente combina a melhor forma no atendimento, pelo WhatsApp ou Instagram.",
+  },
+];
+
+const SEED_STEPS = [
+  {
+    title: "Entre em contato",
+    text: "Fale comigo no WhatsApp ou no Instagram e conte o que o seu aparelho precisa.",
+  },
+  {
+    title: "Combine o serviço",
+    text: "A gente combina o serviço, o prazo e o valor antes de qualquer coisa.",
+  },
+  {
+    title: "Receba de volta funcionando",
+    text: "Seu aparelho volta para você limpo, desbloqueado e funcionando como novo.",
+  },
+];
+
+/**
+ * Semeia os conteúdos extras (settings, FAQs e passos) em toda subida.
+ * Não depende do perfil existir e não toca em profile, cards, admin
+ * nem sessions: só preenche o que ainda está vazio/ausente.
+ * Depoimentos nascem vazios — só aparecem quando o Eduardo cadastrar.
+ */
+export async function seedExtras(db: AsyncDb): Promise<void> {
+  for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
+    const existing = await db.get("SELECT key FROM settings WHERE key = ?", [key]);
+    if (!existing) {
+      await db.run("INSERT INTO settings (key, value) VALUES (?, ?)", [key, value]);
+    }
+  }
+  const ts = new Date().toISOString();
+  const faqCount = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM faqs");
+  if (!faqCount || Number(faqCount.n) === 0) {
+    for (let i = 0; i < SEED_FAQS.length; i++) {
+      const f = SEED_FAQS[i];
+      await db.run(
+        "INSERT INTO faqs (question, answer, position, visible, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)",
+        [f.question, f.answer, i, ts, ts],
+      );
+    }
+  }
+  const stepCount = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM steps");
+  if (!stepCount || Number(stepCount.n) === 0) {
+    for (let i = 0; i < SEED_STEPS.length; i++) {
+      const s = SEED_STEPS[i];
+      await db.run(
+        "INSERT INTO steps (title, text, position, visible, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)",
+        [s.title, s.text, i, ts, ts],
+      );
+    }
+  }
+}
 
 /** Abre o banco (SQLite local ou Postgres via DATABASE_URL) e aplica o schema. */
 export async function openDb(): Promise<AsyncDb> {
@@ -210,12 +316,24 @@ export async function openDb(): Promise<AsyncDb> {
     db = new SqliteDb(file);
     await db.exec(SCHEMA);
   }
+  // Migração: coluna hours no perfil, para bancos criados antes dela.
+  // Sem IF NOT EXISTS (o SQLite não aceita nessa sintaxe): se a coluna
+  // já existir, o ALTER falha e o erro é ignorado.
+  try {
+    await db.exec("ALTER TABLE profile ADD COLUMN hours TEXT");
+  } catch {
+    // coluna já existe; nada a migrar
+  }
   try {
     await db.exec("CREATE INDEX IF NOT EXISTS idx_cards_position ON cards(position)");
     await db.exec("CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token)");
+    await db.exec("CREATE INDEX IF NOT EXISTS idx_faqs_position ON faqs(position)");
+    await db.exec("CREATE INDEX IF NOT EXISTS idx_testimonials_position ON testimonials(position)");
+    await db.exec("CREATE INDEX IF NOT EXISTS idx_steps_position ON steps(position)");
   } catch {
     // índices já existem ou não puderam ser criados; segue sem eles
   }
+  await seedExtras(db);
   return db;
 }
 
