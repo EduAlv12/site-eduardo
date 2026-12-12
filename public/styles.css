@@ -1,0 +1,213 @@
+/* Site pessoal — Eduardo Alves. Mobile-first, azul bebê #A9D6E5 de destaque. */
+:root {
+  --accent: #a9d6e5;
+  --accent-dark: #7fbcd2;
+  --accent-soft: #d6eef7;
+  --ink: #1c2b33;
+  --muted: #5a6d76;
+  --bg: #f7fbfc;
+  --card-bg: #ffffff;
+  --border: #dce9ee;
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+}
+
+.hero { text-align: center; padding: 16px 0 8px; }
+
+.avatar {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #12303d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.photo {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  border: 4px solid var(--accent);
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.bio { margin: 0 auto 8px; max-width: 520px; color: var(--ink); }
+.city { margin: 0; color: var(--muted); font-size: 15px; }
+
+.social {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #12303d;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background 0.15s ease;
+}
+.btn:hover { background: var(--accent-dark); }
+.btn.secondary { background: var(--card-bg); border-color: var(--accent-dark); }
+
+.section-title {
+  margin: 36px 0 16px;
+  font-size: 20px;
+  text-align: center;
+}
+
+.cards {
+  display: grid;
+  gap: 14px;
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(28, 43, 51, 0.05);
+}
+
+.card-emoji { font-size: 32px; line-height: 1; margin-bottom: 10px; }
+.card h3 { margin: 0 0 6px; font-size: 18px; }
+.card p { margin: 0; color: var(--muted); }
+.card-link {
+  display: inline-block;
+  margin-top: 12px;
+  color: #2a6b80;
+  font-weight: 600;
+  text-decoration: none;
+}
+.card-link:hover { text-decoration: underline; }
+
+.empty { text-align: center; color: var(--muted); }
+
+.footer {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.footer p { margin: 0; }
+
+/* --- Administração --- */
+.admin-page { max-width: 720px; }
+.admin-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.admin-card h2 { margin: 0 0 12px; font-size: 18px; }
+.admin-card h3 { margin: 0 0 8px; font-size: 16px; }
+
+.field { display: block; margin-bottom: 12px; }
+.field span { display: block; margin-bottom: 4px; font-weight: 600; font-size: 14px; }
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  background: #fff;
+  color: var(--ink);
+}
+.field textarea { min-height: 80px; resize: vertical; }
+
+button {
+  font: inherit;
+  cursor: pointer;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: #12303d;
+  font-weight: 600;
+}
+button:hover { background: var(--accent-dark); }
+button.ghost { background: #fff; border-color: var(--accent-dark); }
+button.danger { background: #fde8e8; color: #8b1e1e; }
+button.small { padding: 6px 12px; font-size: 14px; }
+button:disabled { opacity: 0.5; cursor: default; }
+
+.msg { min-height: 1.4em; margin: 8px 0 0; font-size: 14px; }
+.msg.error { color: #8b1e1e; }
+.msg.ok { color: #1e6b34; }
+
+.admin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.admin-list li {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff;
+}
+.admin-list .row-title { font-weight: 700; }
+.admin-list .row-meta { color: var(--muted); font-size: 14px; margin: 2px 0 8px; }
+.admin-list .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.hidden-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fde8e8;
+  color: #8b1e1e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.admin-top h1 { font-size: 22px; margin: 0; }
+.hint { color: var(--muted); font-size: 14px; }
+
+@media (min-width: 640px) {
+  .page { padding: 48px 24px 64px; }
+  .cards { grid-template-columns: 1fr 1fr; }
+  .cards .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

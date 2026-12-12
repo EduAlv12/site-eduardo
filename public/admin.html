@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administração — Eduardo Alves</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="page admin-page">
+    <p id="loading">Carregando…</p>
+
+    <!-- Criar a senha (primeiro acesso) -->
+    <section class="admin-card" id="view-setup" hidden>
+      <h2>Criar senha de administração</h2>
+      <p class="hint">É o primeiro acesso: crie a senha que vai proteger a edição do site. Mínimo de 8 caracteres. Guarde-a bem — só você edita o conteúdo.</p>
+      <form id="form-setup">
+        <label class="field"><span>Senha</span>
+          <input type="password" id="setup-password" minlength="8" required autocomplete="new-password">
+        </label>
+        <label class="field"><span>Confirmar senha</span>
+          <input type="password" id="setup-confirm" minlength="8" required autocomplete="new-password">
+        </label>
+        <button type="submit">Criar senha e entrar</button>
+        <p class="msg" id="setup-msg" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- Login -->
+    <section class="admin-card" id="view-login" hidden>
+      <h2>Entrar na administração</h2>
+      <form id="form-login">
+        <label class="field"><span>Senha</span>
+          <input type="password" id="login-password" required autocomplete="current-password">
+        </label>
+        <button type="submit">Entrar</button>
+        <p class="msg" id="login-msg" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- Painel -->
+    <section id="view-panel" hidden>
+      <div class="admin-top">
+        <h1>Administração do site</h1>
+        <button type="button" class="ghost" id="btn-logout">Sair</button>
+      </div>
+
+      <section class="admin-card">
+        <h2>Perfil</h2>
+        <form id="form-profile">
+          <label class="field"><span>Nome</span>
+            <input type="text" id="profile-name" maxlength="500">
+          </label>
+          <label class="field"><span>Bio</span>
+            <textarea id="profile-bio" maxlength="500"></textarea>
+          </label>
+          <label class="field"><span>Cidade</span>
+            <input type="text" id="profile-city" maxlength="500">
+          </label>
+          <label class="field"><span>Instagram</span>
+            <input type="text" id="profile-instagram" maxlength="500" placeholder="@usuario ou https://instagram.com/usuario">
+          </label>
+          <label class="field"><span>WhatsApp</span>
+            <input type="text" id="profile-whatsapp" maxlength="500" placeholder="Número com DDD ou https://wa.me/…">
+          </label>
+          <label class="field"><span>URL da foto</span>
+            <input type="text" id="profile-photo" maxlength="500" placeholder="https://… (deixe vazio para usar as iniciais)">
+          </label>
+          <button type="submit">Salvar perfil</button>
+          <p class="msg" id="profile-msg" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="admin-card">
+        <h2>Cards</h2>
+        <ul class="admin-list" id="cards-list"></ul>
+        <p class="hint" id="cards-empty">Nenhum card ainda.</p>
+      </section>
+
+      <section class="admin-card">
+        <h2 id="card-form-title">Adicionar card</h2>
+        <form id="form-card">
+          <input type="hidden" id="card-id">
+          <label class="field"><span>Título</span>
+            <input type="text" id="card-title" maxlength="200" required>
+          </label>
+          <label class="field"><span>Texto</span>
+            <textarea id="card-text" maxlength="1000"></textarea>
+          </label>
+          <label class="field"><span>Emoji</span>
+            <input type="text" id="card-emoji" maxlength="10" placeholder="🎮">
+          </label>
+          <label class="field"><span>Tipo</span>
+            <select id="card-type">
+              <option value="servico">Serviço</option>
+              <option value="link">Link</option>
+              <option value="texto">Texto</option>
+            </select>
+          </label>
+          <label class="field"><span>URL do link (opcional)</span>
+            <input type="text" id="card-link-url" maxlength="500" placeholder="https://…">
+          </label>
+          <label class="field"><span>Rótulo do link (opcional)</span>
+            <input type="text" id="card-link-label" maxlength="100" placeholder="Saiba mais">
+          </label>
+          <label class="field"><span><input type="checkbox" id="card-visible" checked> Visível no site</span></label>
+          <button type="submit" id="card-submit">Adicionar card</button>
+          <button type="button" class="ghost" id="card-cancel" hidden>Cancelar edição</button>
+          <p class="msg" id="card-msg" role="alert"></p>
+        </form>
+      </section>
+
+      <p><a href="/">Ver o site</a></p>
+    </section>
+  </main>
+  <script src="/admin.js"></script>
+</body>
+</html>
