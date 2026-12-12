@@ -21,6 +21,13 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "256kb" }));
 
+// A API nunca é cacheada: depois de salvar no painel, a página pública
+// e o próprio painel sempre mostram os dados atuais, sem versão antiga.
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
 // ---------- utilidades ----------
 
 function nowIso(): string {
@@ -301,7 +308,7 @@ app.put("/api/admin/profile", requireAuth, async (req, res) => {
   const cur = publicProfile(current);
   const next = {
     name: body.name === undefined ? cur.name : cleanString(body.name, 500, "nome"),
-    bio: body.bio === undefined ? cur.bio : cleanString(body.bio, 500, "bio"),
+    bio: body.bio === undefined ? cur.bio : cleanString(body.bio, 2000, "bio"),
     city: body.city === undefined ? cur.city : cleanString(body.city, 500, "cidade"),
     instagram: body.instagram === undefined ? cur.instagram : cleanString(body.instagram, 500, "instagram"),
     whatsapp: body.whatsapp === undefined ? cur.whatsapp : cleanString(body.whatsapp, 500, "whatsapp"),

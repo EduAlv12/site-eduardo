@@ -29,6 +29,17 @@
     return data;
   }
 
+  // Contador da bio: mostra o limite (2000) enquanto ele digita, para o
+  // salvamento nunca ser recusado por tamanho sem ele perceber.
+  var BIO_MAX = 2000;
+  function updateBioCount() {
+    var el = $("bio-count");
+    if (!el) return;
+    var n = $("profile-bio").value.length;
+    el.textContent = n + "/" + BIO_MAX + " caracteres";
+    el.classList.toggle("over", n > BIO_MAX);
+  }
+
   function fillProfile(profile) {
     $("profile-name").value = profile.name || "";
     $("profile-bio").value = profile.bio || "";
@@ -36,6 +47,7 @@
     $("profile-instagram").value = profile.instagram || "";
     $("profile-whatsapp").value = profile.whatsapp || "";
     $("profile-photo").value = profile.photo_url || "";
+    updateBioCount();
   }
 
   function renderCards() {
@@ -182,6 +194,8 @@
     $("card-submit").textContent = "Adicionar card";
     $("card-cancel").hidden = true;
   }
+
+  $("profile-bio").addEventListener("input", updateBioCount);
 
   $("form-setup").addEventListener("submit", async function (e) {
     e.preventDefault();

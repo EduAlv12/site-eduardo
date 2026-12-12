@@ -256,6 +256,16 @@ section[aria-label="Serviços e links"] {
 .field input[type="checkbox"]:focus { box-shadow: none; outline: 2px solid var(--accent); outline-offset: 2px; }
 .field > span:has(input[type="checkbox"]) { display: inline-flex; align-items: center; font-weight: 400; }
 
+/* Contador de caracteres da bio: mostra o limite antes de salvar. */
+.counter {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--faint);
+  text-align: right;
+}
+.counter.over { color: #f2a0a0; font-weight: 600; }
+
 button {
   font: inherit;
   font-size: 15px;
